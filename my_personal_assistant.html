@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>My Personal Assistant</title>
+<style>
+:root{--bg:#f3f5fb;--card:#fff;--ink:#172033;--muted:#64748b;--accent:#3157d5;--line:#e4e8f1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#172554,#3157d5);color:white;padding:25px 18px 22px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#dbeafe;font-size:14px}
+main{max-width:720px;margin:auto;padding:16px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+nav button{border:1px solid var(--line);background:var(--card);padding:12px 5px;border-radius:12px;color:var(--ink);font-weight:650}
+nav button.active{background:var(--accent);color:white;border-color:var(--accent)}
+.panel{background:var(--card);padding:17px;border-radius:18px;box-shadow:0 4px 18px #1725540b;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 12px}label{display:block;font-size:13px;font-weight:650;color:var(--muted);margin:10px 0 5px}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:95px;resize:vertical}
+.primary{border:0;background:var(--accent);color:white;border-radius:11px;padding:12px 16px;font-weight:700;margin-top:11px;width:100%}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:flex;gap:10px;align-items:flex-start}
+.item .body{flex:1;min-width:0}.item strong{display:block;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin-top:4px;white-space:pre-wrap}
+.delete{border:0;background:#fff0f0;color:#b42318;border-radius:9px;padding:7px 10px}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+.hidden{display:none}
+footer{text-align:center;padding:12px 10px 30px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>My Personal Assistant</h1><p>Your simple space for notes, tasks and reminders.</p></header>
+<main>
+<nav>
+<button class="active" data-tab="tasks">✓ Tasks</button>
+<button data-tab="notes">✎ Notes</button>
+<button data-tab="reminders">◷ Reminders</button>
+</nav>
+<section id="tasks" class="tab">
+<div class="panel"><h2>Add a task</h2>
+<label for="taskText">What do you need to do?</label><input id="taskText" placeholder="e.g. Read my lecture notes">
+<button class="primary" id="addTask">Add task</button></div>
+<div class="panel"><h2>My tasks</h2><div id="taskList" class="empty">No tasks yet. Add your first task above.</div></div>
+</section>
+<section id="notes" class="tab hidden">
+<div class="panel"><h2>Save a note</h2>
+<label for="noteTitle">Title</label><input id="noteTitle" placeholder="Note title">
+<label for="noteText">Your note</label><textarea id="noteText" placeholder="Write something you want to keep..."></textarea>
+<button class="primary" id="addNote">Save note</button></div>
+<div class="panel"><h2>My notes</h2><div id="noteList" class="empty">No notes saved yet.</div></div>
+</section>
+<section id="reminders" class="tab hidden">
+<div class="panel"><h2>Create a reminder</h2>
+<label for="remTitle">Reminder</label><input id="remTitle" placeholder="e.g. Prepare for class">
+<label for="remWhen">Date and time</label><input id="remWhen" type="datetime-local">
+<button class="primary" id="addReminder">Save reminder</button>
+<p class="small">Reminders are saved on this device. This starter version can show reminders when you open the app, but it cannot reliably alert you while the app is closed.</p>
+</div>
+<div class="panel"><h2>My reminders</h2><div id="remList" class="empty">No reminders yet.</div></div>
+</section>
+<footer>Your information is stored in this browser on this device. Avoid using this starter app to store passwords or sensitive information.</footer>
+</main>
+<script>
+const KEY='mpa_v1_data';
+let data={tasks:[],notes:[],reminders:[]};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved)data={...data,...saved}}catch(e){}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+ const taskList=document.getElementById('taskList');
+ taskList.innerHTML=data.tasks.length?data.tasks.map((x,i)=>`<div class="item"><input aria-label="Mark task complete" type="checkbox" style="width:20px;margin-top:3px" ${x.done?'checked':''} onchange="toggleTask(${i})"><div class="body"><strong style="${x.done?'text-decoration:line-through;color:#64748b':''}">${esc(x.text)}</strong><div class="meta">${x.done?'Completed':'Not completed'}</div></div><button class="delete" onclick="removeItem('tasks',${i})">Delete</button></div>`).join(''):'<div class="empty">No tasks yet. Add your first task above.</div>';
+ const noteList=document.getElementById('noteList');
+ noteList.innerHTML=data.notes.length?data.notes.map((x,i)=>`<div class="item"><div class="body"><strong>${esc(x.title||'Untitled note')}</strong><div class="meta">${esc(x.text)}</div></div><button class="delete" onclick="removeItem('notes',${i})">Delete</button></div>`).join(''):'<div class="empty">No notes saved yet.</div>';
+ const remList=document.getElementById('remList');
+ data.reminders.sort((a,b)=>a.when.localeCompare(b.when));
+ remList.innerHTML=data.reminders.length?data.reminders.map((x,i)=>`<div class="item"><div class="body"><strong>${esc(x.title)}</strong><div class="meta">${esc(new Date(x.when).toLocaleString())}${new Date(x.when)<new Date()?' · Due':''}</div></div><button class="delete" onclick="removeItem('reminders',${i})">Delete</button></div>`).join(''):'<div class="empty">No reminders yet.</div>';
+}
+window.toggleTask=i=>{data.tasks[i].done=!data.tasks[i].done;save();render()};
+window.removeItem=(kind,i)=>{data[kind].splice(i,1);save();render()};
+document.getElementById('addTask').onclick=()=>{const el=document.getElementById('taskText');if(!el.value.trim())return alert('Please enter a task.');data.tasks.push({text:el.value.trim(),done:false});el.value='';save();render()};
+document.getElementById('addNote').onclick=()=>{const title=document.getElementById('noteTitle'),body=document.getElementById('noteText');if(!title.value.trim()&&!body.value.trim())return alert('Please enter a title or note.');data.notes.unshift({title:title.value.trim(),text:body.value.trim()});title.value='';body.value='';save();render()};
+document.getElementById('addReminder').onclick=()=>{const title=document.getElementById('remTitle'),when=document.getElementById('remWhen');if(!title.value.trim()||!when.value)return alert('Enter a reminder and date/time.');data.reminders.push({title:title.value.trim(),when:when.value});title.value='';when.value='';save();render();alert('Reminder saved. Open this app to check your reminders.')};
+document.querySelectorAll('nav button').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tab').forEach(s=>s.classList.add('hidden'));document.getElementById(btn.dataset.tab).classList.remove('hidden')});
+render();
+</script>
+</body></html>
